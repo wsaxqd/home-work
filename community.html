@@ -765,24 +765,33 @@
                 <div class="nav-icon">🎨</div>
                 <div class="nav-text">创作</div>
             </div>
-            <div class="nav-item" onclick="navigateTo('garden.html')">
+            <div class="nav-item" onclick="navigateTo('mind-garden.html')">
                 <div class="nav-icon">💝</div>
                 <div class="nav-text">心灵</div>
             </div>
-            <div class="nav-item active">
+            <div class="nav-item active" onclick="navigateTo('community.html')">
                 <div class="nav-icon">🤝</div>
                 <div class="nav-text">社区</div>
             </div>
         </div>
     </div>
 
+    <script src="navigation-template.js"></script>
     <script>
-        function goBack() {
-            window.location.href = 'index.html';
-        }
+        // 初始化导航
+        document.addEventListener('DOMContentLoaded', function() {
+            initAppNavigation();
+        });
         
-        function navigateTo(page) {
-            window.location.href = page;
+        function goBack() {
+            // 检查来源页面和历史记录
+            if (document.referrer && window.history.length > 1) {
+                // 如果有有效的来源页面和历史记录，则返回上一页
+                window.history.back();
+            } else {
+                // 否则，导航到首页
+                navigateTo('index.html');
+            }
         }
         
         // 心愿墙功能

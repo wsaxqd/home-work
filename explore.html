@@ -383,15 +383,20 @@
                 <div class="map-areas">
                     <div class="map-area" onclick="enterArea('history')">
                         <div class="area-icon">📜</div>
-                        <div class="area-title">AI历史长河</div>
+                        <div class="area-title">AI发展博物馆</div>
                         <div class="area-desc">穿越时空了解AI发展</div>
                     </div>
-                    <div class="map-area" onclick="enterArea('games')">
-                        <div class="area-icon">🎮</div>
-                        <div class="area-title">AI游戏实验室</div>
-                        <div class="area-desc">通过游戏学习AI原理</div>
-                    </div>
-                    <div class="map-area" onclick="enterArea('programming')">
+                <div class="map-area" onclick="enterArea('games')">
+                    <div class="area-icon">🎮</div>
+                    <div class="area-title">AI游戏实验室</div>
+                    <div class="area-desc">通过游戏学习AI原理</div>
+                </div>
+                <div class="map-area" onclick="navigateTo('assessment.html')">
+                    <div class="area-icon">🧠</div>
+                    <div class="area-title">AI探索岛</div>
+                    <div class="area-desc">发现AI世界的奥秘</div>
+                </div>
+                <div class="map-area" onclick="enterArea('programming')">
                         <div class="area-icon">💻</div>
                         <div class="area-title">创意编程工坊</div>
                         <div class="area-desc">动手创造你的AI程序</div>
@@ -514,13 +519,17 @@
                 <div class="nav-icon">🏠</div>
                 <div class="nav-text">首页</div>
             </div>
-            <div class="nav-item active">
+            <div class="nav-item active" onclick="navigateTo('explore.html')">
                 <div class="nav-icon">🔍</div>
                 <div class="nav-text">探索</div>
             </div>
             <div class="nav-item" onclick="navigateTo('create.html')">
                 <div class="nav-icon">🎨</div>
                 <div class="nav-text">创作</div>
+            </div>
+            <div class="nav-item" onclick="navigateTo('mind-garden.html')">
+                <div class="nav-icon">💝</div>
+                <div class="nav-text">心灵</div>
             </div>
             <div class="nav-item" onclick="navigateTo('profile.html')">
                 <div class="nav-icon">👤</div>
@@ -529,13 +538,20 @@
         </div>
     </div>
 
+    <script src="navigation-template.js"></script>
     <script>
         function goBack() {
-            window.location.href = 'index.html';
-        }
-        
-        function navigateTo(page) {
-            window.location.href = page;
+            // 检查是否可以安全地返回
+            const documentReferrer = document.referrer;
+            const origin = window.location.origin;
+            
+            // 如果没有历史记录或者来源不是当前网站，则导航到首页
+            if (window.history.length <= 1 || (!documentReferrer.startsWith(origin) && documentReferrer !== '')) {
+                navigateTo('index.html');
+            } else {
+                // 否则执行返回操作
+                window.history.back();
+            }
         }
         
         function enterArea(area) {
@@ -576,12 +592,9 @@
             }
         }
         
-        // 为底部导航添加点击事件
-        document.querySelectorAll('.nav-item').forEach((item) => {
-            item.addEventListener('click', function() {
-                document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
-                this.classList.add('active');
-            });
+        // 初始化导航
+        document.addEventListener('DOMContentLoaded', function() {
+            initAppNavigation();
         });
     </script>
 </body>

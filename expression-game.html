@@ -741,15 +741,15 @@
                 <div class="nav-icon">🏠</div>
                 <div class="nav-text">首页</div>
             </div>
-            <div class="nav-item active">
-                <div class="nav-icon">🎮</div>
-                <div class="nav-text">游戏</div>
+            <div class="nav-item active" onclick="navigateTo('explore.html')">
+                <div class="nav-icon">🔍</div>
+                <div class="nav-text">探索</div>
             </div>
             <div class="nav-item" onclick="navigateTo('create.html')">
                 <div class="nav-icon">🎨</div>
                 <div class="nav-text">创作</div>
             </div>
-            <div class="nav-item" onclick="navigateTo('garden.html')">
+            <div class="nav-item" onclick="navigateTo('mind-garden.html')">
                 <div class="nav-icon">💝</div>
                 <div class="nav-text">心灵</div>
             </div>
@@ -760,6 +760,7 @@
         </div>
     </div>
 
+    <script src="navigation-template.js"></script>
     <script>
         // 游戏状态和数据
         let gameState = {
@@ -772,6 +773,95 @@
             timerInterval: null,
             cameraActive: false
         };
+        
+        // 保存游戏状态
+        function saveGameState() {
+            try {
+                if (typeof localStorage !== 'undefined') {
+                    const saveState = {
+                        score: gameState.score,
+                        level: gameState.level,
+                        progress: gameState.progress,
+                        currentExpression: gameState.currentExpression,
+                        timer: gameState.timer,
+                        gameInProgress: true,
+                        lastUpdated: new Date().toISOString()
+                    };
+                    localStorage.setItem('qmzg_expressionGame_state', JSON.stringify(saveState));
+                    console.log('游戏状态已保存');
+                }
+            } catch (error) {
+                console.error('保存游戏状态失败:', error);
+            }
+        }
+        
+        // 加载游戏状态
+        function loadGameState() {
+            try {
+                if (typeof localStorage !== 'undefined') {
+                    const savedState = localStorage.getItem('qmzg_expressionGame_state');
+                    if (savedState) {
+                        const parsedState = JSON.parse(savedState);
+                        // 检查状态是否是今天的，如果超过1小时则不恢复
+                        const lastUpdated = new Date(parsedState.lastUpdated);
+                        const now = new Date();
+                        const minutesPassed = (now - lastUpdated) / (1000 * 60);
+                        
+                        if (minutesPassed < 60) {
+                            gameState.score = parsedState.score || 0;
+                            gameState.level = parsedState.level || 1;
+                            gameState.progress = parsedState.progress || 1;
+                            gameState.currentExpression = parsedState.currentExpression || 'happy';
+                            gameState.timer = parsedState.timer || 30;
+                            
+                            // 更新UI显示
+                            document.getElementById('score').textContent = gameState.score;
+                            document.getElementById('current-level').textContent = gameState.level;
+                            document.getElementById('current-progress').textContent = gameState.progress;
+                            document.getElementById('timer').textContent = gameState.timer;
+                            document.getElementById('progress-fill').style.width = (gameState.progress / gameState.totalChallenges * 100) + '%';
+                            
+                            console.log('游戏状态已恢复');
+                            return true;
+                        }
+                    }
+                }
+            } catch (error) {
+                console.error('加载游戏状态失败:', error);
+            }
+            return false;
+        }
+        
+        // 保存游戏结果
+        function saveGameResult(finalScore) {
+            try {
+                const timestamp = new Date().getTime();
+                const gameResult = {
+                    id: timestamp,
+                    gameType: 'expression-game',
+                    score: finalScore,
+                    level: gameState.level,
+                    challengesCompleted: gameState.progress,
+                    timestamp: new Date().toISOString()
+                };
+                
+                if (typeof localStorage !== 'undefined') {
+                    let gameHistory = JSON.parse(localStorage.getItem('qmzg_gameResults') || '[]');
+                    gameHistory.unshift(gameResult);
+                    
+                    // 保留最近的10条记录
+                    if (gameHistory.length > 10) {
+                        gameHistory = gameHistory.slice(0, 10);
+                    }
+                    
+                    localStorage.setItem('qmzg_gameResults', JSON.stringify(gameHistory));
+                }
+                
+                console.log('游戏结果已保存:', gameResult);
+            } catch (error) {
+                console.error('保存游戏结果失败:', error);
+            }
+        }
         
         // 表情数据
         const expressions = {
@@ -815,11 +905,7 @@
         
         // 导航功能
         function goBack() {
-            window.location.href = 'explore.html';
-        }
-        
-        function navigateTo(page) {
-            window.location.href = page;
+            window.history.back();
         }
         
         // 选择表情学习
@@ -906,8 +992,17 @@
                 gameState.timer--;
                 document.getElementById('timer').textContent = gameState.timer;
                 
+                // 定期保存游戏状态
+                if (gameState.timer % 5 === 0) { // 每5秒保存一次
+                    saveGameState();
+                }
+                
                 if (gameState.timer <= 0) {
                     clearInterval(gameState.timerInterval);
+                    
+                    // 保存游戏结果
+                    saveGameResult(gameState.score);
+                    
                     timeUp();
                 }
             }, 1000);
@@ -1161,26 +1256,35 @@
                 }
                 document.getElementById('timer').textContent = '30';
                 
+                // 清除保存的游戏状态
+                try {
+                    if (typeof localStorage !== 'undefined') {
+                        localStorage.removeItem('qmzg_expressionGame_state');
+                    }
+                } catch (error) {
+                    console.error('清除游戏状态失败:', error);
+                }
+                
                 // 开始计时
                 startTimer();
             }
         }
         
         // 为底部导航添加点击事件
-        document.querySelectorAll('.nav-item').forEach((item) => {
-            item.addEventListener('click', function() {
-                document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
-                this.classList.add('active');
-            });
-        });
-        
-        // 初始化页面
+        // 初始化导航和页面
         document.addEventListener('DOMContentLoaded', function() {
+            initAppNavigation();
+            
+            // 尝试加载保存的游戏状态
+            const hasLoadedState = loadGameState();
+            
             // 初始化进度显示
             document.getElementById('progress-fill').style.width = (gameState.progress / gameState.totalChallenges * 100) + '%';
             
-            // 设置初始表情
-            setTargetExpression('happy');
+            // 如果没有加载到状态，则设置初始表情
+            if (!hasLoadedState) {
+                setTargetExpression('happy');
+            }
             
             // 开始计时
             startTimer();

@@ -719,20 +719,31 @@
                 <div class="nav-icon">🎨</div>
                 <div class="nav-text">创作</div>
             </div>
-            <div class="nav-item active">
+            <div class="nav-item" onclick="navigateTo('mind-garden.html')">
+                <div class="nav-icon">💝</div>
+                <div class="nav-text">心灵</div>
+            </div>
+            <div class="nav-item active" onclick="navigateTo('profile.html')">
                 <div class="nav-icon">👤</div>
                 <div class="nav-text">我的</div>
             </div>
         </div>
     </div>
 
+    <script src="navigation-template.js"></script>
     <script>
         function goBack() {
-            window.location.href = 'index.html';
-        }
-        
-        function navigateTo(page) {
-            window.location.href = page;
+            // 检查是否可以安全地返回
+            const documentReferrer = document.referrer;
+            const origin = window.location.origin;
+            
+            // 如果没有历史记录或者来源不是当前网站，则导航到首页
+            if (window.history.length <= 1 || (!documentReferrer.startsWith(origin) && documentReferrer !== '')) {
+                navigateTo('index.html');
+            } else {
+                // 否则执行返回操作
+                window.history.back();
+            }
         }
         
         // 切换成长档案标签
@@ -805,14 +816,9 @@
             // 在实际应用中，这里会打开对应的设置页面
         }
         
-        // 为底部导航添加点击事件
-        document.querySelectorAll('.nav-item').forEach((item) => {
-            item.addEventListener('click', function() {
-                if (!this.classList.contains('active')) {
-                    document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
-                    this.classList.add('active');
-                }
-            });
+        // 初始化导航
+        document.addEventListener('DOMContentLoaded', function() {
+            initAppNavigation();
         });
     </script>
 </body>

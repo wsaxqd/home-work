@@ -570,9 +570,13 @@
                 <div class="nav-icon">🔍</div>
                 <div class="nav-text">探索</div>
             </div>
-            <div class="nav-item active">
+            <div class="nav-item active" onclick="navigateTo('create.html')">
                 <div class="nav-icon">🎨</div>
                 <div class="nav-text">创作</div>
+            </div>
+            <div class="nav-item" onclick="navigateTo('mind-garden.html')">
+                <div class="nav-icon">💝</div>
+                <div class="nav-text">心灵</div>
             </div>
             <div class="nav-item" onclick="navigateTo('profile.html')">
                 <div class="nav-icon">👤</div>
@@ -581,18 +585,43 @@
         </div>
     </div>
 
+    <script src="navigation-template.js"></script>
     <script>
         function goBack() {
-            window.location.href = 'index.html';
+            // 检查是否可以安全地返回
+            const documentReferrer = document.referrer;
+            const origin = window.location.origin;
+            
+            // 如果没有历史记录或者来源不是当前网站，则导航到首页
+            if (window.history.length <= 1 || (!documentReferrer.startsWith(origin) && documentReferrer !== '')) {
+                navigateTo('index.html');
+            } else {
+                // 否则执行返回操作
+                window.history.back();
+            }
         }
         
-        function navigateTo(page) {
-            window.location.href = page;
-        }
+        // 初始化导航
+        document.addEventListener('DOMContentLoaded', function() {
+            initAppNavigation();
+        });
+        
+        // 使用统一的navigateTo函数，无需重复定义
         
         function startCreation(type) {
-            alert(`启动${getCreationTypeName(type)}创作工具！`);
-            // 在实际应用中，这里会打开对应的创作工具
+            // 根据类型跳转到对应的创作工具页面
+            const creationMap = {
+                'story': 'story-creator.html',
+                'music': 'music-creator.html',
+                'art': 'art-creator.html',
+                'poem': 'poem-creator.html'
+            };
+            const url = creationMap[type];
+            if (url) {
+                navigateTo(url);
+            } else {
+                alert('未知的创作类型！');
+            }
         }
         
         function getCreationTypeName(type) {
@@ -634,13 +663,7 @@
             });
         });
         
-        // 为底部导航添加点击事件
-        document.querySelectorAll('.nav-item').forEach((item) => {
-            item.addEventListener('click', function() {
-                document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
-                this.classList.add('active');
-            });
-        });
+
     </script>
 </body>
 </html>

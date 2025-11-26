@@ -698,15 +698,15 @@
                 <div class="nav-icon">🏠</div>
                 <div class="nav-text">首页</div>
             </div>
-            <div class="nav-item active">
-                <div class="nav-icon">🎮</div>
-                <div class="nav-text">游戏</div>
+            <div class="nav-item active" onclick="navigateTo('explore.html')">
+                <div class="nav-icon">🔍</div>
+                <div class="nav-text">探索</div>
             </div>
             <div class="nav-item" onclick="navigateTo('create.html')">
                 <div class="nav-icon">🎨</div>
                 <div class="nav-text">创作</div>
             </div>
-            <div class="nav-item" onclick="navigateTo('garden.html')">
+            <div class="nav-item" onclick="navigateTo('mind-garden.html')">
                 <div class="nav-icon">💝</div>
                 <div class="nav-text">心灵</div>
             </div>
@@ -717,6 +717,7 @@
         </div>
     </div>
 
+    <script src="navigation-template.js"></script>
     <script>
         // 游戏状态和数据
         let gameState = {
@@ -725,16 +726,94 @@
             progress: 3,
             totalChallenges: 10,
             currentCard: '',
-            foundItems: []
+            foundItems: [],
+            questionsHistory: []
         };
+        
+        // 保存游戏状态
+        function saveGameState() {
+            try {
+                if (typeof localStorage !== 'undefined') {
+                    const gameStateToSave = {
+                        ...gameState,
+                        lastUpdated: new Date().toISOString()
+                    };
+                    localStorage.setItem('qmzg_imageGame_state', JSON.stringify(gameStateToSave));
+                    console.log('游戏状态已保存');
+                }
+            } catch (error) {
+                console.error('保存游戏状态失败:', error);
+            }
+        }
+        
+        // 加载游戏状态
+        function loadGameState() {
+            try {
+                if (typeof localStorage !== 'undefined') {
+                    const savedState = localStorage.getItem('qmzg_imageGame_state');
+                    if (savedState) {
+                        const parsedState = JSON.parse(savedState);
+                        // 检查状态是否是今天的，如果超过24小时则不恢复
+                        const lastUpdated = new Date(parsedState.lastUpdated);
+                        const now = new Date();
+                        const hoursPassed = (now - lastUpdated) / (1000 * 60 * 60);
+                        
+                        if (hoursPassed < 24) {
+                            // 只恢复部分关键状态，不包括问题历史
+                            gameState.score = parsedState.score || 0;
+                            gameState.level = parsedState.level || 1;
+                            gameState.progress = parsedState.progress || 1;
+                            gameState.foundItems = parsedState.foundItems || [];
+                            console.log('游戏状态已恢复');
+                            return true;
+                        }
+                    }
+                }
+            } catch (error) {
+                console.error('加载游戏状态失败:', error);
+            }
+            return false;
+        }
+        
+        // 保存游戏结果
+        function saveGameResult() {
+            try {
+                const timestamp = new Date().getTime();
+                const gameResult = {
+                    id: timestamp,
+                    gameType: 'image-recognition',
+                    score: gameState.score,
+                    level: gameState.level,
+                    progress: gameState.progress,
+                    totalChallenges: gameState.totalChallenges,
+                    foundItemsCount: gameState.foundItems.length,
+                    completionRate: (gameState.progress / gameState.totalChallenges * 100).toFixed(1) + '%',
+                    timestamp: new Date().toISOString()
+                };
+                
+                if (typeof localStorage !== 'undefined') {
+                    let gameHistory = JSON.parse(localStorage.getItem('qmzg_gameResults') || '[]');
+                    gameHistory.unshift(gameResult);
+                    
+                    // 保留最近的10条记录
+                    if (gameHistory.length > 10) {
+                        gameHistory = gameHistory.slice(0, 10);
+                    }
+                    
+                    localStorage.setItem('qmzg_gameResults', JSON.stringify(gameHistory));
+                }
+                
+                console.log('游戏结果已保存:', gameResult);
+            } catch (error) {
+                console.error('保存游戏结果失败:', error);
+            }
+        }
         
         // 导航功能
         function goBack() {
-            window.location.href = 'explore.html';
-        }
-        
-        function navigateTo(page) {
-            window.location.href = page;
+            // 保存当前状态
+            saveGameState();
+            window.history.back();
         }
         
         // 选择学习卡片
@@ -763,6 +842,15 @@
 
             // 更新游戏说明
             updateGameInstructions(cardType);
+            
+            // 保存游戏状态
+            saveGameState();
+            
+            // 检查游戏是否完成
+            if (gameState.progress >= gameState.totalChallenges) {
+                // 游戏完成，保存结果
+                saveGameResult();
+            }
         }
         
         // 更新游戏说明
@@ -1037,16 +1125,17 @@
             }
         }
         
-        // 为底部导航添加点击事件
-        document.querySelectorAll('.nav-item').forEach((item) => {
-            item.addEventListener('click', function() {
-                document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
-                this.classList.add('active');
-            });
-        });
-        
-        // 初始化页面
+        // 初始化导航和页面
         document.addEventListener('DOMContentLoaded', function() {
+            initAppNavigation();
+            // 尝试加载保存的游戏状态
+            if (loadGameState()) {
+                // 如果加载了游戏状态，更新UI显示
+                document.getElementById('score').textContent = gameState.score;
+                document.getElementById('current-level').textContent = gameState.level;
+                document.getElementById('current-progress').textContent = gameState.progress;
+            }
+            
             // 绘制神经网络
             drawNeuralNetwork();
             

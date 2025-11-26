@@ -774,7 +774,7 @@
                 <div class="nav-icon">🎨</div>
                 <div class="nav-text">创作</div>
             </div>
-            <div class="nav-item" onclick="navigateTo('garden.html')">
+            <div class="nav-item" onclick="navigateTo('mind-garden.html')">
                 <div class="nav-icon">💝</div>
                 <div class="nav-text">心灵</div>
             </div>
@@ -785,7 +785,13 @@
         </div>
     </div>
 
+    <script src="navigation-template.js"></script>
     <script>
+        // 初始化导航
+        document.addEventListener('DOMContentLoaded', function() {
+            initAppNavigation();
+        });
+        
         // 当前步骤和诗词数据
         let currentStep = 1;
         let poemData = {
@@ -800,15 +806,18 @@
         
         // 导航功能
         function goBack() {
-            if (currentStep === 1) {
-                window.location.href = 'create.html';
-            } else {
+            // 特殊处理：在非第一步时返回上一步
+            if (currentStep > 1) {
                 prevStep(currentStep - 1);
+                return;
             }
-        }
-        
-        function navigateTo(page) {
-            window.location.href = page;
+            
+            // 标准导航逻辑
+            if (!document.referrer || window.history.length <= 1) {
+                navigateTo('index.html');
+            } else {
+                window.history.back();
+            }
         }
         
         // 步骤导航
@@ -1097,14 +1106,79 @@
         
         // 保存诗词
         function savePoem() {
-            poemData.poemContent = document.getElementById('poem-editor').value;
-            
-            // 在实际应用中，这里会保存诗词到服务器或本地存储
-            alert("诗词已保存！你可以在'我的作品'中查看和分享它。");
+            try {
+                // 收集诗词数据
+                const timestamp = new Date().getTime();
+                const dateStr = new Date().toLocaleDateString('zh-CN').replace(/\//g, '-');
+                
+                // 获取诗词标题和内容
+                const poemContent = document.getElementById('poem-editor').value;
+                let poemTitle = poemData.poemTitle || `我的诗词_${dateStr}`;
+                
+                // 尝试从内容中提取标题（如果有的话）
+                if (poemContent) {
+                    const firstLine = poemContent.split('\n')[0];
+                    if (firstLine && firstLine.trim().length > 0 && firstLine.trim().length < 50) {
+                        poemTitle = firstLine.trim();
+                    }
+                }
+                
+                // 获取诗词风格
+                const poemStyle = poemData.style || 'general';
+                
+                const poemDataSave = {
+                    id: timestamp,
+                    title: poemTitle,
+                    filename: `${poemTitle}_${dateStr}_${timestamp}`,
+                    content: poemContent,
+                    style: poemStyle,
+                    theme: poemData.theme || '',
+                    emotion: poemData.emotion || '',
+                    keywords: poemData.keywords || [],
+                    lineCount: poemContent.split('\n').filter(line => line.trim().length > 0).length,
+                    timestamp: new Date().toISOString(),
+                    type: 'poem'
+                };
+                
+                // 保存到localStorage
+                if (typeof localStorage !== 'undefined') {
+                    try {
+                        // 获取现有作品
+                        let artworks = JSON.parse(localStorage.getItem('qmzg_artworks') || '[]');
+                        
+                        // 添加到数组开头，确保最新的在前面
+                        artworks.unshift(poemDataSave);
+                        
+                        // 限制保存数量，只保留最新的20个
+                        if (artworks.length > 20) {
+                            artworks = artworks.slice(0, 20);
+                        }
+                        
+                        // 尝试保存，如果localStorage空间不足则删除最旧的作品重试
+                        try {
+                            localStorage.setItem('qmzg_artworks', JSON.stringify(artworks));
+                        } catch (storageError) {
+                            console.warn('localStorage空间不足，删除部分旧作品:', storageError);
+                            // 删除旧作品并重试
+                            artworks = artworks.slice(0, 10); // 只保留10个
+                            localStorage.setItem('qmzg_artworks', JSON.stringify(artworks));
+                        }
+                    } catch (storageError) {
+                        console.error('保存到localStorage失败:', storageError);
+                        // 这是一个非关键错误，不应该阻止整个保存流程
+                    }
+                }
+                
+                alert("诗词已成功保存！你可以在'我的作品'中查看和分享它。");
+            } catch (error) {
+                console.error('保存诗词失败:', error);
+                alert('保存失败：' + error.message + '，请刷新页面重试。');
+                return; // 出错时不继续执行后续操作
+            }
             
             // 返回创作湾
             setTimeout(() => {
-                window.location.href = 'create.html';
+                navigateTo('create.html');
             }, 1500);
         }
         

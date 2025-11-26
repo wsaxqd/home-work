@@ -601,7 +601,7 @@
                 <div class="nav-icon">🎨</div>
                 <div class="nav-text">创作</div>
             </div>
-            <div class="nav-item" onclick="navigateTo('garden.html')">
+            <div class="nav-item" onclick="navigateTo('mind-garden.html')">
                 <div class="nav-icon">💝</div>
                 <div class="nav-text">心灵</div>
             </div>
@@ -612,6 +612,7 @@
         </div>
     </div>
 
+    <script src="navigation-template.js"></script>
     <script>
         // 当前步骤和故事数据
         let currentStep = 1;
@@ -624,17 +625,29 @@
             storyContent: ''
         };
         
+        // 初始化导航
+        document.addEventListener('DOMContentLoaded', function() {
+            initAppNavigation();
+        });
+        
         // 导航功能
         function goBack() {
-            if (currentStep === 1) {
-                window.location.href = 'create.html';
+            // 检查来源页面和历史记录
+            if (document.referrer && window.history.length > 1) {
+                // 如果有有效的来源页面和历史记录，则返回上一页
+                window.history.back();
             } else {
-                prevStep(currentStep - 1);
+                // 否则，导航到首页
+                navigateTo('index.html');
             }
         }
         
-        function navigateTo(page) {
-            window.location.href = page;
+        // 步骤控制
+        function prevStep(step) {
+            if (currentStep > 1) {
+                currentStep = step;
+                updateStepDisplay();
+            }
         }
         
         // 步骤导航
@@ -834,12 +847,67 @@
         function saveStory() {
             storyData.storyContent = document.getElementById('story-editor').value;
             
-            // 在实际应用中，这里会保存故事到服务器或本地存储
-            alert("故事已保存！你可以在'我的作品'中查看和分享它。");
+            try {
+                // 收集故事数据
+                const timestamp = new Date().getTime();
+                const dateStr = new Date().toLocaleDateString('zh-CN').replace(/\//g, '-');
+                
+                // 获取故事标题（如果有输入），否则使用默认标题
+                const storyTitle = document.getElementById('story-title')?.innerText.trim() || `我的故事_${dateStr}`;
+                
+                // 获取故事内容
+                const storyContent = document.getElementById('story-editor').value;
+                
+                const storyDataObj = {
+                    id: timestamp,
+                    title: storyTitle,
+                    filename: `${storyTitle}_${dateStr}_${timestamp}`,
+                    content: storyContent,
+                    genre: storyData.theme || 'general',
+                    length: storyContent.length,
+                    timestamp: new Date().toISOString(),
+                    type: 'story'
+                };
+                
+                // 保存到localStorage
+                if (typeof localStorage !== 'undefined') {
+                    try {
+                        // 获取现有作品
+                        let artworks = JSON.parse(localStorage.getItem('qmzg_artworks') || '[]');
+                        
+                        // 添加到数组开头，确保最新的在前面
+                        artworks.unshift(storyDataObj);
+                        
+                        // 限制保存数量，只保留最新的20个
+                        if (artworks.length > 20) {
+                            artworks = artworks.slice(0, 20);
+                        }
+                        
+                        // 尝试保存，如果localStorage空间不足则删除最旧的作品重试
+                        try {
+                            localStorage.setItem('qmzg_artworks', JSON.stringify(artworks));
+                        } catch (storageError) {
+                            console.warn('localStorage空间不足，删除部分旧作品:', storageError);
+                            // 删除旧作品并重试
+                            artworks = artworks.slice(0, 10); // 只保留10个
+                            localStorage.setItem('qmzg_artworks', JSON.stringify(artworks));
+                        }
+                    } catch (storageError) {
+                        console.error('保存到localStorage失败:', storageError);
+                        // 这是一个非关键错误，不应该阻止整个保存流程
+                    }
+                }
+                
+                alert("故事已成功保存！你可以在'我的作品'中查看和分享它。");
+            } catch (error) {
+                console.error('保存故事失败:', error);
+                alert('保存失败：' + error.message + '，请刷新页面重试。');
+                return; // 出错时不继续执行后续操作
+            }
             
             // 返回创作湾
             setTimeout(() => {
-                window.location.href = 'create.html';
+                navigateTo('create.html');
             }, 1500);
         }
         

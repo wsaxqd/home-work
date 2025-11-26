@@ -595,13 +595,15 @@
     </div>
 
     <script>
+        // 重定向到新版本的心灵花园页面
+        navigateTo('mind-garden.html');
+        
+        // 保留goBack函数以避免错误
         function goBack() {
-            window.location.href = 'index.html';
+            navigateTo('mind-garden.html');
         }
         
-        function navigateTo(page) {
-            window.location.href = page;
-        }
+        // navigateTo函数由navigation-template.js提供
         
         // 心情选择功能
         let selectedMood = null;
